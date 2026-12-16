@@ -7,6 +7,7 @@ import { useQcJobActions } from '@/hooks/useQcJobActions';
 import { JobReadOnlyView } from '@/components/qc/JobReadOnlyView';
 import { VerdictForm } from '@/components/qc/VerdictForm';
 import { EvidenceGallery } from '@/components/qc/EvidenceGallery';
+import { DownloadImagesButton } from '@/components/qc/DownloadImagesButton';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { _emitToast } from '@/components/ui/toast';
@@ -118,7 +119,13 @@ export function ApprovalReviewPage() {
           </p>
           <p className="text-xs text-gray-400">Round {job.reworkRound + 1}</p>
         </div>
+        <div className="shrink-0">
+          <DownloadImagesButton job={job} className="hidden sm:inline-flex" />
+        </div>
       </div>
+
+      {/* Phones: full-width row under the header so it doesn't crush the job title. */}
+      <DownloadImagesButton job={job} className="w-full mb-4 sm:hidden" />
 
       {!canReview && (
         <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 mb-4 text-center text-sm text-gray-600">

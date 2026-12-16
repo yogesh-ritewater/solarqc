@@ -4,6 +4,7 @@ import { ArrowLeft, Phone, MapPin } from 'lucide-react';
 import { useQcJob } from '@/hooks/useQcJob';
 import { JobReadOnlyView } from '@/components/qc/JobReadOnlyView';
 import { EvidenceGallery } from '@/components/qc/EvidenceGallery';
+import { DownloadImagesButton } from '@/components/qc/DownloadImagesButton';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { directionsUrl } from '@/utils/directionsUrl';
@@ -68,6 +69,7 @@ export function JobDetailPage() {
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          <DownloadImagesButton job={job} className="hidden sm:inline-flex" />
           {job.customer.mobile && (
             <a
               href={`tel:${job.customer.mobile}`}
@@ -88,6 +90,9 @@ export function JobDetailPage() {
           </a>
         </div>
       </div>
+
+      {/* Phones: full-width row under the header so it doesn't crush the job title. */}
+      <DownloadImagesButton job={job} className="w-full mb-4 sm:hidden" />
 
       <div className="pb-4">
         <JobReadOnlyView
