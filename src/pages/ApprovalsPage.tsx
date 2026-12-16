@@ -93,24 +93,65 @@ function PendingRowCard({ row, onOpen }: { row: PendingRow; onOpen: (id: string)
   );
 }
 
+function formatDate(d: Date): string {
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
 function ReviewedRowCard({ job, onOpen }: { job: QcJob; onOpen: (id: string) => void }) {
   const color = QC_STATUS_COLOR[job.status];
+  const { customer, system, tally } = job;
+  const isRework = job.status === 'rework';
+  const approver = job.approverSignOff?.name || job.approverName;
+  const place = [customer.district, customer.state].filter(Boolean).join(', ');
+  const siteLine = [place, system.sizeKw ? `${system.sizeKw} kW` : '', customer.mobile].filter(Boolean).join(' · ');
+  const reviewedBy = [
+    approver && `by ${approver}`,
+    job.reviewedAt && `on ${formatDate(job.reviewedAt)}`,
+  ].filter(Boolean).join(' ');
   return (
     <div
-      className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 cursor-pointer hover:border-brand-blue/40 hover:bg-blue-50/30 transition-colors"
+      className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4 rounded-xl border border-gray-200 bg-white px-4 py-3 cursor-pointer hover:border-brand-blue/40 hover:bg-blue-50/30 transition-colors"
       onClick={() => onOpen(job.id)}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onOpen(job.id); }}
     >
-      <div className="flex-1 min-w-0">
+      <div className="w-full min-w-0 sm:flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="font-mono text-xs text-gray-400">{job.qcNum}</span>
           <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', color.bg, color.text)}>
             {QC_STATUS_LABELS[job.status]}
           </span>
+          {job.status === 'approved' && job.verdict === 'conditional' && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+              Conditional
+            </span>
+          )}
+          {tally.criticalFail > 0 && (
+            <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+              ⚠ {tally.criticalFail} CRITICAL
+            </span>
+          )}
         </div>
-        <p className="text-sm font-medium text-gray-900 mt-0.5 truncate">{job.customer.name}</p>
+        <p className="text-sm font-medium text-gray-900 mt-0.5 truncate">{customer.name}</p>
+        {siteLine && <p className="text-xs text-gray-500 mt-0.5">{siteLine}</p>}
+        {reviewedBy && (
+          <p className="text-xs text-gray-400 mt-0.5">{isRework ? 'Sent back' : 'Approved'} {reviewedBy}</p>
+        )}
+        {/* Only while in rework: the reason stays on the doc after a later approval. */}
+        {isRework && job.rejectionReason && (
+          <p className="text-xs text-red-700 mt-0.5 line-clamp-2">Reason: {job.rejectionReason}</p>
+        )}
+      </div>
+      {/* Right-hand column on wider screens; stacks under the details on phones. */}
+      <div className="text-xs text-gray-500 sm:max-w-[45%] sm:shrink-0 sm:text-right">
+        {job.inspectorName && <p>Inspector: <span className="font-medium text-gray-700">{job.inspectorName}</span></p>}
+        <p className="mt-0.5">
+          <span className="text-green-700">{tally.pass} pass</span>
+          {' · '}
+          <span className={cn(tally.fail > 0 && 'text-red-700')}>{tally.fail} fail</span>
+          {' · '}{tally.na} N/A
+        </p>
       </div>
     </div>
   );
@@ -169,7 +210,7 @@ export function ApprovalsPage() {
 
       {loading ? (
         <div className="flex flex-col gap-3">
-          {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-[76px] rounded-xl" />)}
+          {[...Array(3)].map((_, i) => <Skeleton key={i} className={cn('rounded-xl', isPending ? 'h-[76px]' : 'h-[100px]')} />)}
         </div>
       ) : isPending ? (
         pendingRows.length === 0 ? (
