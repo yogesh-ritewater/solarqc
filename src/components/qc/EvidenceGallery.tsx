@@ -16,6 +16,14 @@ export function EvidenceGallery({ photos, startIndex, onClose, location }: Evide
 
   useEffect(() => { setZoomWidth(null); }, [index]);
 
+  // The page behind must not scroll (or show its scrollbar) while open.
+  useEffect(() => {
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => { root.style.overflow = prev; };
+  }, []);
+
   function toggleZoom(e: React.MouseEvent<HTMLImageElement>) {
     const img = e.currentTarget;
     setZoomWidth(zoomWidth === null ? Math.max(img.naturalWidth, img.clientWidth * 2.5) : null);
@@ -43,12 +51,9 @@ export function EvidenceGallery({ photos, startIndex, onClose, location }: Evide
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/95 flex flex-col" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+    <div className="fixed inset-0 z-[60] bg-black flex flex-col" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
       <div className="flex items-center justify-between p-4 text-white">
-        <span className="text-sm">
-          Photo {index + 1} of {photos.length}
-          <span className="ml-2 text-white/60">· {zoomWidth === null ? 'Tap photo to zoom' : 'Tap photo to fit'}</span>
-        </span>
+        <span className="text-sm">{photos.length > 1 && `${index + 1} / ${photos.length}`}</span>
         <button type="button" onClick={onClose} aria-label="Close"><X className="h-6 w-6" /></button>
       </div>
       {/* min-h-0 + the absolute scroller keep tall photos inside the screen. */}
