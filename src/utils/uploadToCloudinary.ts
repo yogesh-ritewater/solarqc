@@ -67,7 +67,7 @@ async function uploadWithRetry(
 ): Promise<UploadResult> {
   return new Promise<UploadResult>((resolve, reject) => {
     const xhr    = new XMLHttpRequest();
-    xhr.timeout  = 60_000;
+    xhr.timeout  = 120_000;   // photos are larger now; allow for slow site connections
 
     xhr.upload.addEventListener('progress', (e) => {
       if (e.lengthComputable && onProgress) {
@@ -110,7 +110,9 @@ async function compressImage(file: File): Promise<File> {
 
     img.onload = () => {
       URL.revokeObjectURL(url);
-      const MAX_DIM = 1200;
+      // High enough that serial numbers and barcodes on panel nameplates stay
+      // readable when zoomed; 1200px at 0.8 left them illegible.
+      const MAX_DIM = 2000;
       let { width, height } = img;
       if (width > MAX_DIM || height > MAX_DIM) {
         if (width > height) { height = Math.round((height / width) * MAX_DIM); width = MAX_DIM; }
@@ -120,13 +122,14 @@ async function compressImage(file: File): Promise<File> {
       canvas.width = width; canvas.height = height;
       const ctx = canvas.getContext('2d');
       if (!ctx) { resolve(file); return; }
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, 0, 0, width, height);
       canvas.toBlob(
         (blob) => {
           if (!blob) { resolve(file); return; }
           resolve(new File([blob], `photo_${Date.now()}.jpg`, { type: 'image/jpeg' }));
         },
-        'image/jpeg', 0.8,
+        'image/jpeg', 0.85,
       );
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Failed to load image')); };
